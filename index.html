@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OPERATOR OS // COMMAND DASHBOARD</title>
+  <style>
+    :root {
+      --bg: #080b10;
+      --panel: #0e131c;
+      --card: #141b27;
+      --border: #233044;
+      --cyan: #00f0ff;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --violet: #a855f7;
+      --text: #e6edf5;
+      --muted: #8b9bb4;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      padding: 24px;
+    }
+    .wrap { max-width: 1280px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--cyan);
+      border-radius: 8px;
+      padding: 18px 22px;
+      margin-bottom: 20px;
+    }
+    h1 {
+      font-family: var(--mono);
+      font-size: 1.25rem;
+      color: var(--cyan);
+      letter-spacing: 0.06em;
+    }
+    .sub {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .actions { display: flex; gap: 10px; }
+    button {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--cyan); color: var(--cyan); }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+    .tab.active { background: rgba(0, 240, 255, 0.12); border-color: var(--cyan); color: var(--cyan); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 18px;
+    }
+    .label {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .val {
+      font-family: var(--mono);
+      font-size: 1.75rem;
+      font-weight: 700;
+    }
+    .slider-item { margin-bottom: 12px; }
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      margin-bottom: 4px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
+    input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--cyan); cursor: pointer; }
+    .table-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    th {
+      background: var(--card);
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    tr:last-child td { border-bottom: none; }
+    .mono { font-family: var(--mono); }
+    .green { color: var(--green); }
+    .cyan { color: var(--cyan); }
+    .violet { color: var(--violet); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>OPERATOR OS // COMMAND DASHBOARD</h1>
+        <div class="sub">Single-file GitHub Pages dashboard &bull; LocalStorage state &bull; Live telemetry</div>
+      </div>
+      <div class="actions">
+        <button onclick="exportJson()">Export JSON</button>
+        <button onclick="resetAll()">Reset</button>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('hud', this)">Telemetry HUD</button>
+      <button class="tab" onclick="showTab('quests', this)">Quest Loop</button>
+      <button class="tab" onclick="showTab('matrix', this)">Abilities &amp; Classes</button>
+    </div>
+
+    <div id="tab-hud" class="panel active">
+      <div class="grid-4">
+        <div class="card">
+          <div class="label">Accumulated XP</div>
+          <div class="val cyan" id="xp-total">0</div>
+          <div class="sub" id="xp-rate">0% Complete</div>
+        </div>
+        <div class="card">
+          <div class="label">Force Multiplier (E)</div>
+          <div class="val violet" id="e-score">0.00</div>
+          <div class="sub">E = (F + BT) &times; DD</div>
+        </div>
+        <div class="card">
+          <div class="label">Mobility Score</div>
+          <div class="val green" id="mob-score">0.00</div>
+          <div class="sub">P + (Flx &times; AdA)</div>
+        </div>
+        <div class="card">
+          <div class="label">Daily Target</div>
+          <div class="val">480 XP</div>
+          <div class="sub">Deep Work &amp; Core Reps</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="label">Force Multiplier Engine</div>
+          <div class="slider-item">
+            <div class="slider-top"><span>Function (F)</span><span class="cyan" id="d-f">8.50</span></div>
+            <input type="range" id="s-f" min="1" max="10" step="0.05" value="8.50" oninput="calc()" />
+          </div>
+          <div class="slider-item">
+            <div class="slider-top"><span>Bottleneck Termination (BT)</span><span id="d-bt">8.55</span></div>
+            <input type="range" id="s-bt" min="1" max="10" step="0.05" value="8.55" oninput="calc()" />
+          </div>
+          <div class="slider-item">
+            <div class="slider-top"><span>Deliberate Design (DD)</span><span id="d-dd">8.70</span></div>
+            <input type="range" id="s-dd" min="1" max="10" step="0.05" value="8.70" oninput="calc()" />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="label">Mobility Engine</div>
+          <div class="slider-item">
+            <div class="slider-top"><span>Portability (P)</span><span id="d-p">8.50</span></div>
+            <input type="range" id="s-p" min="1" max="10" step="0.05" value="8.50" oninput="calc()" />
+          </div>
+          <div class="slider-item">
+            <div class="slider-top"><span>Flexibility (Flx)</span><span id="d-flx">8.25</span></div>
+            <input type="range" id="s-flx" min="1" max="10" step="0.05" value="8.25" oninput="calc()" />
+          </div>
+          <div class="slider-item">
+            <div class="slider-top"><span>Adaptability (AdA)</span><span id="d-ada">8.50</span></div>
+            <input type="range" id="s-ada" min="1" max="10" step="0.05" value="8.50" oninput="calc()" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-quests" class="panel">
+      <div class="table-box">
+        <table>
+          <thead>
+            <tr>
+              <th>Done</th>
+              <th>Protocol</th>
+              <th>Cadence</th>
+              <th>XP</th>
+              <th>Focus</th>
+            </tr>
+          </thead>
+          <tbody id="quest-rows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="tab-matrix" class="panel">
+      <div class="table-box">
+        <table>
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Archetype / Ability</th>
+              <th>Doctrine / Engine</th>
+              <th>Rating</th>
+            </tr>
+          </thead>
+          <tbody id="matrix-rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const INITIAL_QUESTS = [
+      { id: 1, done: true, name: "01. Re-wire — Dopamine & Routines", cadence: "Daily", xp: 100, focus: "Zero-friction morning routine" },
+      { id: 2, done: true, name: "02. Re-program — Mental Models", cadence: "Daily", xp: 110, focus: "Audit cognitive blind spots" },
+      { id: 3, done: true, name: "03. Re-invent — Standards & Frame", cadence: "Daily", xp: 100, focus: "Calm, detached baseline" },
+      { id: 4, done: true, name: "04. Re-align — Environment & Nodes", cadence: "Daily", xp: 120, focus: "Remove high-drag friction" },
+      { id: 5, done: true, name: "05. Re-engineer — Deep Work Flow", cadence: "Daily", xp: 150, focus: "Protected high-leverage block" },
+      { id: 6, done: false, name: "06. Re-forge — Antifragility Rep", cadence: "Daily", xp: 120, focus: "Convert friction into signal" },
+      { id: 7, done: true, name: "07. Re-architect — Capital & Vision", cadence: "Weekly", xp: 250, focus: "Compounding leverage assets" },
+      { id: 8, done: false, name: "08. Re-calibrate — Pre-Mortem Review", cadence: "Weekly", xp: 250, focus: "Cut low-ROI commitments" }
+    ];
+
+    const MATRIX_ITEMS = [
+      { code: "COG-01", name: "Detachment & Objectivity", doctrine: "Signal over ego noise", rating: "9.0" },
+      { code: "COG-04", name: "Active Recall & Teach-Back", doctrine: "Feynman compression loop", rating: "8.8" },
+      { code: "CLS-03", name: "Dr. Doom", doctrine: "Sovereign systems & science", rating: "Core" },
+      { code: "CLS-04", name: "Baku Madarame", doctrine: "Information asymmetry & foresight", rating: "Core" },
+      { code: "CLS-06", name: "L Lawliet", doctrine: "Bayesian hypothesis testing", rating: "Core" }
+    ];
+
+    let state = JSON.parse(localStorage.getItem("operator_os_single")) || {
+      quests: INITIAL_QUESTS,
+      sliders: { f: 8.5, bt: 8.55, dd: 8.7, p: 8.5, flx: 8.25, ada: 8.5 }
+    };
+
+    function persist() {
+      localStorage.setItem("operator_os_single", JSON.stringify(state));
+    }
+
+    function showTab(id, btn) {
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      document.getElementById("tab-" + id).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    function toggleQuest(id) {
+      const q = state.quests.find(x => x.id === id);
+      if (q) {
+        q.done = !q.done;
+        persist();
+        renderQuests();
+      }
+    }
+
+    function renderQuests() {
+      const tbody = document.getElementById("quest-rows");
+      tbody.innerHTML = "";
+      let earned = 0;
+      let doneCount = 0;
+      state.quests.forEach(q => {
+        if (q.done) { earned += q.xp; doneCount++; }
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><input type="checkbox" ${q.done ? "checked" : ""} onchange="toggleQuest(${q.id})" /></td>
+          <td><strong>${q.name}</strong></td>
+          <td class="mono">${q.cadence}</td>
+          <td class="mono ${q.done ? "green" : ""}">${q.done ? q.xp : 0} / ${q.xp}</td>
+          <td>${q.focus}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+      const pct = Math.round((doneCount / state.quests.length) * 100);
+      document.getElementById("xp-total").textContent = earned.toLocaleString();
+      document.getElementById("xp-rate").textContent = `${doneCount}/${state.quests.length} Quests (${pct}%)`;
+    }
+
+    function renderMatrix() {
+      document.getElementById("matrix-rows").innerHTML = MATRIX_ITEMS.map(m => `
+        <tr>
+          <td class="mono cyan">${m.code}</td>
+          <td><strong>${m.name}</strong></td>
+          <td>${m.doctrine}</td>
+          <td class="mono green">${m.rating}</td>
+        </tr>
+      `).join("");
+    }
+
+    function calc() {
+      const f = parseFloat(document.getElementById("s-f").value);
+      const bt = parseFloat(document.getElementById("s-bt").value);
+      const dd = parseFloat(document.getElementById("s-dd").value);
+      const p = parseFloat(document.getElementById("s-p").value);
+      const flx = parseFloat(document.getElementById("s-flx").value);
+      const ada = parseFloat(document.getElementById("s-ada").value);
+
+      state.sliders = { f, bt, dd, p, flx, ada };
+      persist();
+
+      document.getElementById("d-f").textContent = f.toFixed(2);
+      document.getElementById("d-bt").textContent = bt.toFixed(2);
+      document.getElementById("d-dd").textContent = dd.toFixed(2);
+      document.getElementById("d-p").textContent = p.toFixed(2);
+      document.getElementById("d-flx").textContent = flx.toFixed(2);
+      document.getElementById("d-ada").textContent = ada.toFixed(2);
+
+      const eVal = (f + bt) * dd;
+      const mobVal = p + (flx * ada);
+      document.getElementById("e-score").textContent = eVal.toFixed(2);
+      document.getElementById("mob-score").textContent = mobVal.toFixed(2);
+    }
+
+    function syncSliders() {
+      const s = state.sliders;
+      document.getElementById("s-f").value = s.f;
+      document.getElementById("s-bt").value = s.bt;
+      document.getElementById("s-dd").value = s.dd;
+      document.getElementById("s-p").value = s.p;
+      document.getElementById("s-flx").value = s.flx;
+      document.getElementById("s-ada").value = s.ada;
+      calc();
+    }
+
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "operator-os-state.json";
+      a.click();
+    }
+
+    function resetAll() {
+      localStorage.removeItem("operator_os_single");
+      state = {
+        quests: JSON.parse(JSON.stringify(INITIAL_QUESTS)),
+        sliders: { f: 8.5, bt: 8.55, dd: 8.7, p: 8.5, flx: 8.25, ada: 8.5 }
+      };
+      syncSliders();
+      renderQuests();
+    }
+
+    renderMatrix();
+    syncSliders();
+    renderQuests();
+  </script>
+</body>
+</html>
